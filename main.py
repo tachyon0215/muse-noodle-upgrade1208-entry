@@ -1,22 +1,56 @@
 #!/usr/bin/env python3
-"""Write the entry text to entry.txt.
+"""Entry program for the make.fun contest "One Packet, One Genius Upgrade".
 
-Entry for make.fun's "One Packet, One Genius Upgrade": Toasting the dry block is a single, free, tonight-doable technique (no purchase, no egg/cheese/chili oil) that adds Maillard colour, springy texture, smoky-sweet taste and nutty aroma in one precise sentence; fresher and more vivid than tahini, anchovy paste or kimchi candidates.
-Deterministic: a fixed text, no network, no randomness, no clock.
+The submission is one sentence about a packet of instant noodles: toast
+the block while it is still dry, before it ever touches water. Running
+this program materialises that sentence as ``entry.txt`` inside the
+directory named by the MAKEFUN_OUTPUT_DIR environment variable, falling
+back to ``/output`` when the variable is unset.
+
+The payload is a fixed literal, so every run emits exactly the same
+bytes. Nothing here consults a clock, a random source or the network.
 """
+
 import os
 from pathlib import Path
-LINE = 'Toast the dry noodle block until amber, then boil just shy of done: every strand stays springy, golden and smoky-sweet, breathing a nutty aroma no seasoning packet can fake.'
-TEXT = LINE + "\n"
-def validate(text: str) -> None:
-    if not (1 <= len(text) <= 180):
-        raise ValueError("entry length out of gate")
-    if not text.strip():
-        raise ValueError("entry must not be only whitespace")
-def main() -> None:
-    validate(TEXT)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_bytes(TEXT.encode("utf-8"))
+
+# The sentence itself, held as a single literal so the emitted bytes
+# stay obvious at a glance.
+SENTENCE = 'Toast the dry noodle block until amber, then boil just shy of done: every strand stays springy, golden and smoky-sweet, breathing a nutty aroma no seasoning packet can fake.'
+
+# The contest gate accepts entries between these two lengths.
+GATE_MIN = 1
+GATE_MAX = 180
+
+
+def payload_bytes() -> bytes:
+    """Return the exact bytes destined for entry.txt, gate-checked."""
+    text = SENTENCE + "\n"
+    if not GATE_MIN <= len(text) <= GATE_MAX:
+        raise ValueError(f"entry runs to {len(text)} chars, outside the gate")
+    if text.strip() == "":
+        raise ValueError("entry would be nothing but whitespace")
+    return text.encode("utf-8")
+
+
+def output_directory() -> Path:
+    """Resolve the folder entry.txt belongs in, creating it if needed."""
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def run() -> int:
+    """Write the payload to entry.txt and report success."""
+    destination = output_directory() / "entry.txt"
+    destination.write_bytes(payload_bytes())
+    return 0
+
+
+def main() -> int:
+    """Script entry point: emit the entry file via run()."""
+    return run()
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
